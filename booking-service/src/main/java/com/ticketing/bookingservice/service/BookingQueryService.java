@@ -25,6 +25,13 @@ public class BookingQueryService {
     }
 
     @Transactional(readOnly = true)
+    public BookingResponse getForUser(UUID bookingId, UUID userId) {
+        return bookingRepository.findByIdAndUserId(bookingId, userId)
+                .map(this::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("BOOKING_NOT_FOUND", "Booking not found for id " + bookingId));
+    }
+
+    @Transactional(readOnly = true)
     public List<BookingResponse> getByUser(UUID userId) {
         return bookingRepository.findByUserId(userId)
                 .stream()
@@ -37,7 +44,8 @@ public class BookingQueryService {
                 booking.getId(),
                 booking.getUserId(),
                 booking.getEventId(),
-                booking.getQuantity(),
+                booking.getSeatId(),
+                booking.getSeatNumber(),
                 booking.getStatus().name(),
                 booking.getFailureReason(),
                 booking.getCreatedAt(),

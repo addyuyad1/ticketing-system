@@ -7,7 +7,8 @@ public record BookingStatusMessage(
         UUID bookingId,
         UUID userId,
         UUID eventId,
-        int quantity,
+        UUID seatId,
+        String seatNumber,
         String status,
         String reason,
         Instant occurredAt

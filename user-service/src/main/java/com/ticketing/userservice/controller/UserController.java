@@ -1,37 +1,42 @@
 package com.ticketing.userservice.controller;
 
 import com.ticketing.common.api.ApiResponse;
+import com.ticketing.userservice.dto.AuthResponse;
 import com.ticketing.userservice.dto.CreateUserRequest;
+import com.ticketing.userservice.dto.LoginRequest;
 import com.ticketing.userservice.dto.UserResponse;
-import com.ticketing.userservice.service.UserService;
+import com.ticketing.userservice.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.UUID;
+import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
 public class UserController {
 
-    private final UserService userService;
+    private final AuthService authService;
 
-    @PostMapping
+    @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<UserResponse> create(@Valid @RequestBody CreateUserRequest request) {
-        return ApiResponse.success(userService.create(request));
+    public ApiResponse<AuthResponse> register(@Valid @RequestBody CreateUserRequest request) {
+        return ApiResponse.success(authService.register(request));
     }
 
-    @GetMapping("/{userId}")
-    public ApiResponse<UserResponse> get(@PathVariable UUID userId) {
-        return ApiResponse.success(userService.get(userId));
+    @PostMapping("/login")
+    public ApiResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        return ApiResponse.success(authService.login(request));
+    }
+
+    @GetMapping("/me")
+    public ApiResponse<UserResponse> me(Authentication authentication) {
+        return ApiResponse.success(authService.get(java.util.UUID.fromString(authentication.getName())));
     }
 }

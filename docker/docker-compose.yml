@@ -62,6 +62,7 @@ services:
       USER_DB_URL: jdbc:postgresql://postgres-user:5432/ticketing_user
       USER_DB_USERNAME: postgres
       USER_DB_PASSWORD: postgres
+      JWT_SECRET: VGhpcy1pcy1hLWxvbmctYmFzZTY0LWVuY29kZWQtc2VjcmV0LWZvci10aWNrZXRpbmctc3lzdGVtLWF1dGg=
     depends_on:
       - postgres-user
     ports:
@@ -77,6 +78,7 @@ services:
       EVENT_DB_URL: jdbc:postgresql://postgres-event:5432/ticketing_event
       EVENT_DB_USERNAME: postgres
       EVENT_DB_PASSWORD: postgres
+      JWT_SECRET: VGhpcy1pcy1hLWxvbmctYmFzZTY0LWVuY29kZWQtc2VjcmV0LWZvci10aWNrZXRpbmctc3lzdGVtLWF1dGg=
     depends_on:
       - postgres-event
     ports:
@@ -95,6 +97,7 @@ services:
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       EVENT_SERVICE_URL: http://event-service:8082
+      JWT_SECRET: VGhpcy1pcy1hLWxvbmctYmFzZTY0LWVuY29kZWQtc2VjcmV0LWZvci10aWNrZXRpbmctc3lzdGVtLWF1dGg=
     depends_on:
       - postgres-booking
       - redis

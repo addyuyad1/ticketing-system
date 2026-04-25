@@ -28,3 +28,8 @@ management:
     web:
       exposure:
         include: health,info,metrics,prometheus
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:VGhpcy1pcy1hLWxvbmctYmFzZTY0LWVuY29kZWQtc2VjcmV0LWZvci10aWNrZXRpbmctc3lzdGVtLWF1dGg=}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}

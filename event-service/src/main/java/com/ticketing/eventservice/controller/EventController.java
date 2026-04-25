@@ -1,6 +1,7 @@
 package com.ticketing.eventservice.controller;
 
 import com.ticketing.common.api.ApiResponse;
+import com.ticketing.eventservice.dto.AvailableSeatResponse;
 import com.ticketing.eventservice.dto.CreateEventRequest;
 import com.ticketing.eventservice.dto.EventResponse;
 import com.ticketing.eventservice.service.EventService;
@@ -39,5 +40,10 @@ public class EventController {
     @GetMapping("/{eventId}")
     public ApiResponse<EventResponse> get(@PathVariable UUID eventId) {
         return ApiResponse.success(eventService.get(eventId));
+    }
+
+    @GetMapping("/{eventId}/available-seats")
+    public ApiResponse<List<AvailableSeatResponse>> getAvailableSeats(@PathVariable UUID eventId) {
+        return ApiResponse.success(eventService.getAvailableSeats(eventId));
     }
 }

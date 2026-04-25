@@ -12,6 +12,7 @@ import com.ticketing.common.exceptions.BusinessException;
 import com.ticketing.common.exceptions.ConflictException;
 import com.ticketing.common.messaging.BookingStatusMessage;
 import com.ticketing.common.messaging.InventoryReservationCommand;
+import com.ticketing.common.messaging.SeatReservationResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -36,25 +37,30 @@ public class BookingOrchestratorService {
     private final Clock clock;
 
     @Transactional(noRollbackFor = BusinessException.class)
-    public BookingResponse create(CreateBookingRequest request) {
-        String lockKey = RedisKeys.BOOKING_IDEMPOTENCY_PREFIX + request.userId() + ":" + request.eventId();
+    public BookingResponse create(UUID userId, CreateBookingRequest request) {
+        String lockKey = RedisKeys.BOOKING_IDEMPOTENCY_PREFIX + userId + ":" + request.eventId() + ":" + request.seatNumber();
         String lockValue = UUID.randomUUID().toString();
 
         if (!redisLockService.tryAcquire(lockKey, lockValue, LOCK_TTL)) {
-            throw new ConflictException("BOOKING_IN_FLIGHT", "A booking request is already in progress for this user and event");
+            throw new ConflictException("BOOKING_IN_FLIGHT", "A booking request is already in progress for this seat");
         }
 
         Booking booking = new Booking();
-        booking.setUserId(request.userId());
+        booking.setUserId(userId);
         booking.setEventId(request.eventId());
-        booking.setQuantity(request.quantity());
+        booking.setSeatNumber(request.seatNumber());
         booking.setStatus(BookingStatus.PENDING);
         booking = bookingRepository.saveAndFlush(booking);
 
         try {
-            eventInventoryClient.reserve(request.eventId(),
-                    new InventoryReservationCommand(booking.getId(), request.userId(), request.quantity()));
+            SeatReservationResult reservation = eventInventoryClient.reserve(
+                    request.eventId(),
+                    request.seatNumber(),
+                    new InventoryReservationCommand(booking.getId(), userId)
+            );
 
+            booking.setSeatId(reservation.seatId());
+            booking.setSeatNumber(reservation.seatNumber());
             booking.setStatus(BookingStatus.CONFIRMED);
             booking.setFailureReason(null);
             Booking saved = bookingRepository.saveAndFlush(booking);
@@ -83,7 +89,8 @@ public class BookingOrchestratorService {
                 booking.getId(),
                 booking.getUserId(),
                 booking.getEventId(),
-                booking.getQuantity(),
+                booking.getSeatId(),
+                booking.getSeatNumber(),
                 booking.getStatus().name(),
                 reason,
                 Instant.now(clock)

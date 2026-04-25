@@ -33,6 +33,12 @@ public class UserAccount {
     @Column(nullable = false, length = 120)
     private String fullName;
 
+    @Column(nullable = false, length = 255)
+    private String passwordHash;
+
+    @Column(nullable = false, length = 20)
+    private String role;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 

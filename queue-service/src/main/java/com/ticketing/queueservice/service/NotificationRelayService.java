@@ -17,8 +17,8 @@ public class NotificationRelayService {
     public void relay(BookingStatusMessage message) {
         String statusText = "CONFIRMED".equals(message.status()) ? "confirmed" : "rejected";
         String subject = "Booking " + statusText;
-        String body = "Booking %s for event %s was %s. Quantity: %d. Reason: %s"
-                .formatted(message.bookingId(), message.eventId(), statusText, message.quantity(), message.reason());
+        String body = "Booking %s for event %s seat %s was %s. Reason: %s"
+                .formatted(message.bookingId(), message.eventId(), message.seatNumber(), statusText, message.reason());
 
         restClient.post()
                 .uri("/internal/notifications/booking-status")

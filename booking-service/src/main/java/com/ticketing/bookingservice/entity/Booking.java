@@ -35,7 +35,10 @@ public class Booking {
     private UUID eventId;
 
     @Column(nullable = false)
-    private int quantity;
+    private UUID seatId;
+
+    @Column(nullable = false, length = 30)
+    private String seatNumber;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
