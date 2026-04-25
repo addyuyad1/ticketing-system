@@ -1,0 +1,11 @@
+CREATE TABLE events (
+    id UUID PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    venue VARCHAR(150) NOT NULL,
+    starts_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    total_seats INTEGER NOT NULL,
+    available_seats INTEGER NOT NULL,
+    version BIGINT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);

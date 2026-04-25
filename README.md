@@ -1,80 +1,30 @@
-# 🎟️ High-Concurrency Ticketing System
+# High-Concurrency Ticket Booking System
 
-A production-grade backend system designed to handle **high-traffic event bookings**, inspired by platforms like Ticketmaster.
+Production-grade Spring Boot backend for ticket sales under heavy contention. The system is split into focused services so inventory updates, booking orchestration, rate limiting, and notifications can scale independently.
 
----
+## Modules
 
-## 🚀 Overview
+- `api-gateway`: Spring Cloud Gateway entrypoint with Redis-backed rate limiting for booking traffic.
+- `user-service`: User registration and lookup.
+- `event-service`: Event catalog and seat inventory with optimistic locking plus retry.
+- `booking-service`: Booking orchestration with Redis in-flight request deduplication and Kafka booking status events.
+- `queue-service`: Kafka consumer/producer layer for downstream processing and dead-letter publishing.
+- `notification-service`: Internal notification dispatch through pluggable email and SMS channels.
+- `common`: Shared exceptions, response envelopes, constants, and message contracts.
 
-This system is built to simulate real-world challenges such as:
+## Concurrency Design
 
-* Handling **10K+ concurrent users**
-* Preventing **double bookings**
-* Ensuring **data consistency (ACID)**
-* Managing **traffic spikes gracefully**
+- Redis request guard blocks duplicate in-flight booking attempts for the same user-event pair.
+- Gateway rate limiting protects booking endpoints during spikes.
+- Event inventory uses optimistic locking with retries to reduce overselling risk.
+- Booking state is persisted before and after inventory calls so failures remain observable.
+- Kafka decouples booking completion from notification fan-out.
+- Dedicated databases per bounded context reduce coupling and support independent scaling.
 
----
+## Project Structure
 
-## 🧠 Key Features
-
-### 🔒 Seat Locking (Redis)
-
-* Prevents multiple users from booking the same seat
-* Temporary locks with TTL (5 minutes)
-
-### ⚡ Asynchronous Booking (Kafka)
-
-* Booking requests handled via queue
-* Ensures system stability under heavy load
-
-### 🧵 Distributed Processing
-
-* Decoupled services for scalability
-* Event-driven architecture
-
-### 🚦 Rate Limiting
-
-* Prevents abuse and overload
-
-### 🔁 Retry & Idempotency
-
-* Safe retry mechanism
-* Prevents duplicate bookings
-
-### 📧 Notification System
-
-* Email confirmation after booking
-
----
-
-## 🏗️ System Architecture
-
-```
-Client → API Gateway → Booking Service → Kafka → Consumer → Database
-                           ↓
-                        Redis (Seat Locking)
-```
-
----
-
-## 🛠️ Tech Stack
-
-| Layer       | Technology           |
-| ----------- | -------------------- |
-| Backend     | Spring Boot (Java)   |
-| Database    | PostgreSQL           |
-| Cache       | Redis                |
-| Messaging   | Apache Kafka         |
-| API Gateway | Spring Cloud Gateway |
-| DevOps      | Docker               |
-
----
-
-## 📁 Project Structure
-
-```
+```text
 ticketing-system/
-│
 ├── api-gateway/
 ├── user-service/
 ├── event-service/
@@ -82,106 +32,96 @@ ticketing-system/
 ├── queue-service/
 ├── notification-service/
 ├── common/
-└── docker/
+├── docker/
+├── scripts/
+└── README.md
 ```
 
----
+## Local Run
 
-## ⚙️ Setup Instructions
+### Option 1: Dockerized full stack
 
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/your-username/ticketing-system.git
-cd ticketing-system
+```powershell
+.\scripts\start-local.ps1
 ```
 
----
+This uses multi-stage Docker builds, so the services can be built in containers even if Maven is not installed on the host.
 
-### 2. Run dependencies
+### Option 2: Local Maven build
 
-Make sure you have:
-
-* Java 17+
-* Docker
-* PostgreSQL
-* Redis
-* Kafka
-
----
-
-### 3. Start services
-
-```bash
-docker-compose up
+```powershell
+.\scripts\build.ps1
 ```
 
----
+## Ports
 
-### 4. Run application
+- Gateway: `8080`
+- User Service: `8081`
+- Event Service: `8082`
+- Booking Service: `8083`
+- Queue Service: `8084`
+- Notification Service: `8085`
+- Redis: `6379`
+- Kafka: `9092`
 
-```bash
-mvn clean install
-mvn spring-boot:run
+## Booking Flow
+
+1. Client calls `POST /api/v1/bookings` through the gateway.
+2. `api-gateway` applies Redis-backed rate limiting.
+3. `booking-service` writes a `PENDING` booking and acquires a short Redis lock.
+4. `booking-service` calls the internal inventory API in `event-service`.
+5. `event-service` reserves seats with optimistic locking and retry.
+6. `booking-service` marks the booking `CONFIRMED` or `REJECTED` and publishes Kafka status events.
+7. `queue-service` consumes the status event and forwards a notification command.
+8. `notification-service` dispatches the message to all configured channels.
+
+## Example Requests
+
+### Create User
+
+```http
+POST /api/v1/users
+Content-Type: application/json
+
+{
+  "email": "alex@example.com",
+  "phone": "9999999999",
+  "fullName": "Alex Johnson"
+}
 ```
 
----
+### Create Event
 
-## 📡 API Endpoints (Sample)
+```http
+POST /api/v1/events
+Content-Type: application/json
 
-### 🎫 Book Ticket
-
-```
-POST /api/bookings
-```
-
-### 🎭 Get Events
-
-```
-GET /api/events
+{
+  "name": "Rock Fest",
+  "venue": "Arena 1",
+  "startsAt": "2026-10-01T18:00:00Z",
+  "totalSeats": 5000
+}
 ```
 
-### 💺 Get Available Seats
+### Create Booking
 
+```http
+POST /api/v1/bookings
+X-User-Id: 95b10a62-d1e7-4f0f-bcc2-761d2892ec7d
+Content-Type: application/json
+
+{
+  "userId": "95b10a62-d1e7-4f0f-bcc2-761d2892ec7d",
+  "eventId": "f9736be8-c9dd-4b57-954a-33c86945dc16",
+  "quantity": 2
+}
 ```
-GET /api/seats/{eventId}
-```
 
----
+## Production Extensions
 
-## 🧪 Load Testing
-
-* Tool: JMeter / k6
-* Simulated: 10,000 concurrent users
-* Goal: Validate system stability and response time
-
----
-
-## 📊 Future Improvements
-
-* Real-time seat selection UI
-* Waiting queue system
-* Kubernetes deployment
-* Advanced monitoring (Prometheus + Grafana)
-
----
-
-## 🎯 What This Project Demonstrates
-
-* Distributed system design
-* High concurrency handling
-* Event-driven architecture
-* Production-level backend engineering
-
----
-
-## 👨‍💻 Author
-
-Your Name
-GitHub: https://github.com/your-username
-
----
-
-## ⭐ If you like this project
-
-Give it a star ⭐ and feel free to contribute!
+- Add authentication and propagate trusted user identity from the gateway.
+- Replace log-based notification channels with SMTP and SMS providers.
+- Introduce outbox or saga patterns for stronger cross-service delivery guarantees.
+- Add resilience policies such as circuit breakers and replay tooling for dead-letter events.
+- Add performance and integration tests to validate concurrency targets in your deployment environment.
