@@ -19,6 +19,11 @@ spring:
       timeout: 2s
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: booking-processing
+      auto-offset-reset: earliest
+      properties:
+        max.poll.records: 1
     producer:
       acks: all
       retries: 5
@@ -48,3 +53,10 @@ management:
 security:
   jwt:
     secret: ${JWT_SECRET:VGhpcy1pcy1hLWxvbmctYmFzZTY0LWVuY29kZWQtc2VjcmV0LWZvci10aWNrZXRpbmctc3lzdGVtLWF1dGg=}
+
+booking:
+  rate-limit:
+    max-requests-per-minute: 10
+  processing:
+    retry-attempts: 3
+    retry-backoff-ms: 2000

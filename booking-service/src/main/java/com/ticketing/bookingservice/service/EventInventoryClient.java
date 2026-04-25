@@ -27,10 +27,10 @@ public class EventInventoryClient {
         this.restClient = eventServiceRestClient;
     }
 
-    public SeatReservationResult reserve(UUID eventId, String seatNumber, InventoryReservationCommand command) {
+    public SeatReservationResult reserve(UUID eventId, UUID seatId, InventoryReservationCommand command) {
         try {
             ApiResponse<SeatReservationResult> response = restClient.post()
-                    .uri("/internal/events/{eventId}/seats/{seatNumber}/reserve", eventId, seatNumber)
+                    .uri("/internal/events/{eventId}/seats/{seatId}/reserve", eventId, seatId)
                     .body(command)
                     .retrieve()
                     .onStatus(HttpStatusCode::is4xxClientError, (request, response) -> {

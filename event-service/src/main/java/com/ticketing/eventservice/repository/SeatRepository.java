@@ -16,6 +16,6 @@ public interface SeatRepository extends JpaRepository<Seat, UUID> {
     List<Seat> findByEventIdAndBookedFalseOrderBySeatNumberAsc(UUID eventId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select s from Seat s where s.event.id = :eventId and s.seatNumber = :seatNumber")
-    Optional<Seat> findForUpdate(@Param("eventId") UUID eventId, @Param("seatNumber") String seatNumber);
+    @Query("select s from Seat s where s.event.id = :eventId and s.id = :seatId")
+    Optional<Seat> findForUpdate(@Param("eventId") UUID eventId, @Param("seatId") UUID seatId);
 }

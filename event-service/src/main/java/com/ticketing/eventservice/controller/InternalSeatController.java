@@ -21,12 +21,12 @@ public class InternalSeatController {
 
     private final SeatInventoryService seatInventoryService;
 
-    @PostMapping("/{seatNumber}/reserve")
+    @PostMapping("/{seatId}/reserve")
     public ApiResponse<SeatReservationResult> reserve(
             @PathVariable UUID eventId,
-            @PathVariable String seatNumber,
+            @PathVariable UUID seatId,
             @Valid @RequestBody InventoryReservationCommand request
     ) {
-        return ApiResponse.success(seatInventoryService.reserve(eventId, seatNumber, request));
+        return ApiResponse.success(seatInventoryService.reserve(eventId, seatId, request));
     }
 }

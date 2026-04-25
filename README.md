@@ -1,6 +1,6 @@
 # Ticket Booking Backend
 
-Spring Boot backend for a ticket booking system with layered architecture, PostgreSQL persistence, DTO-based APIs, JWT authentication, and transactional seat booking.
+Spring Boot backend for a ticket booking system with layered architecture, PostgreSQL persistence, DTO-based APIs, JWT authentication, Redis seat locking, Kafka-based asynchronous booking, retries, and per-user rate limiting.
 
 ## Implemented Requirements
 
@@ -10,6 +10,10 @@ Spring Boot backend for a ticket booking system with layered architecture, Postg
 - Book a seat in `booking-service`
 - PostgreSQL tables for `users`, `events`, `seats`, and `bookings`
 - Transactional seat reservation that rejects already-booked seats
+- Redis seat lock using key pattern `seat:{id}` with 5 minute TTL
+- Kafka booking request queue with FIFO-style processing, retries, and DLT handling
+- Per-user booking rate limiting backed by Redis
+- Structured logging for attempts, failures, retries, and async processing
 - Shared exception handling and response envelope in `common`
 
 ## Services
@@ -19,6 +23,16 @@ Spring Boot backend for a ticket booking system with layered architecture, Postg
 - `booking-service`: authenticated seat booking and booking history
 - `api-gateway`: request routing
 - `common`: API response model, exceptions, and shared booking/auth contracts
+
+## High-Concurrency Flow
+
+1. Client sends an authenticated booking request with `eventId`, `seatId`, and `seatNumber`.
+2. `booking-service` rate-limits the user and tries to acquire Redis lock `seat:{seatId}` for 5 minutes.
+3. A `PENDING` booking record is stored in PostgreSQL.
+4. `booking-service` publishes the booking request to Kafka.
+5. A Kafka consumer in `booking-service` processes requests asynchronously in FIFO order using a single consumer thread and a fixed message key.
+6. On transient failures, the consumer retries with backoff and logs each retry.
+7. On final success or failure, the booking is updated, a status event is published, and the Redis seat lock is released.
 
 ## Main APIs
 
@@ -78,9 +92,12 @@ Content-Type: application/json
 
 {
   "eventId": "f9736be8-c9dd-4b57-954a-33c86945dc16",
+  "seatId": "6db5a1a6-04a8-4d8b-a032-963d6523dbfa",
   "seatNumber": "S-42"
 }
 ```
+
+The booking API responds with `202 Accepted` because the actual reservation is processed asynchronously through Kafka.
 
 ## Data Model
 
@@ -94,7 +111,9 @@ Content-Type: application/json
 - Seat reservation uses a transactional, pessimistic row lock in `event-service`
 - If a seat is already booked, the request fails with `409 Conflict`
 - Booking service stores booking state and records rejections cleanly
-- Redis still guards duplicate in-flight booking attempts for the same user/event/seat
+- Redis locks seats before queueing so multiple users cannot lock the same seat concurrently
+- Booking requests are rate limited per authenticated user
+- Kafka retries are logged and exhausted messages are published to a booking request DLT
 
 ## Run
 

@@ -23,15 +23,18 @@ public class SeatInventoryService {
     private final SeatRepository seatRepository;
 
     @Transactional
-    public SeatReservationResult reserve(UUID eventId, String seatNumber, InventoryReservationCommand command) {
+    public SeatReservationResult reserve(UUID eventId, UUID seatId, InventoryReservationCommand command) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ResourceNotFoundException("EVENT_NOT_FOUND", "Event not found for id " + eventId));
 
-        Seat seat = seatRepository.findForUpdate(eventId, seatNumber)
-                .orElseThrow(() -> new ResourceNotFoundException("SEAT_NOT_FOUND", "Seat not found for event and seat number"));
+        Seat seat = seatRepository.findForUpdate(eventId, seatId)
+                .orElseThrow(() -> new ResourceNotFoundException("SEAT_NOT_FOUND", "Seat not found for event and seat id"));
 
         if (seat.isBooked()) {
-            throw new ConflictException("SEAT_ALREADY_BOOKED", "Seat " + seatNumber + " is already booked");
+            if (command.bookingId().equals(seat.getBookingId())) {
+                return new SeatReservationResult(event.getId(), seat.getId(), seat.getSeatNumber(), event.getAvailableSeats());
+            }
+            throw new ConflictException("SEAT_ALREADY_BOOKED", "Seat " + seat.getSeatNumber() + " is already booked");
         }
 
         seat.setBooked(true);

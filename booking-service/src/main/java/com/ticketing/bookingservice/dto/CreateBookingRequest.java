@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public record CreateBookingRequest(
         @NotNull UUID eventId,
+        @NotNull UUID seatId,
         @NotBlank String seatNumber
 ) {
 }

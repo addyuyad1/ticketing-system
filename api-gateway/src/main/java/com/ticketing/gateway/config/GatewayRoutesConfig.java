@@ -40,7 +40,7 @@ public class GatewayRoutesConfig {
 
     @Bean
     public KeyResolver userKeyResolver() {
-        return exchange -> Mono.justOrEmpty(exchange.getRequest().getHeaders().getFirst("X-User-Id"))
+        return exchange -> Mono.justOrEmpty(exchange.getRequest().getHeaders().getFirst("Authorization"))
                 .switchIfEmpty(Mono.justOrEmpty(exchange.getRequest().getRemoteAddress())
                         .map(address -> address.getAddress().getHostAddress()))
                 .defaultIfEmpty("anonymous");

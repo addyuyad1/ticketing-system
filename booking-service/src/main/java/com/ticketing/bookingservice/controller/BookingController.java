@@ -29,7 +29,7 @@ public class BookingController {
     private final BookingQueryService bookingQueryService;
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
+    @ResponseStatus(HttpStatus.ACCEPTED)
     public ApiResponse<BookingResponse> create(Authentication authentication, @Valid @RequestBody CreateBookingRequest request) {
         UUID userId = UUID.fromString(authentication.getName());
         return ApiResponse.success(bookingOrchestratorService.create(userId, request));
